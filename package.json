@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Anthropic Budget",
-    "description": "Estimated Claude Code spending from Burn in Provider Usage.",
+    "description": "Track estimated Claude Code spending against a monthly budget in Provider Usage.",
     "branding": {
       "icon": "Gauge"
     },
@@ -33,5 +33,15 @@
     "budget.example.json",
     "PLUGIN_OVERVIEW.md",
     "tsconfig.json"
-  ]
+  ],
+  "keywords": [
+    "bb-plugin",
+    "claude-code",
+    "burn",
+    "cost-tracking",
+    "provider-usage"
+  ],
+  "bbMarketplace": {
+    "category": "token-usage-and-limits"
+  }
 }

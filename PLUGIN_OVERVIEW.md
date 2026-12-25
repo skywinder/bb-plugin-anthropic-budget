@@ -1,1 +1,11 @@
-Adds a local monthly Claude Code budget estimate to Provider Usage. Configure the host, budget and billing cycle locally. Estimates come from Burn and have incomplete coverage.
+See how much of your monthly budget you've used and when the next cycle starts. The cycle resets at midnight in the BB server's local time zone. You can set a tracking start date to exclude earlier activity.
+
+## What counts
+
+Anthropic Budget reads Burn's list-price estimates for Claude Code across all BB projects. The host you choose determines where BB shows the estimate. The total includes all recorded Claude Code usage, regardless of host, key or subscription. Missing records, unpriced usage and activity outside BB can make the estimate differ from your bill. The budget is for tracking only. It does not stop requests.
+
+## Setup
+
+Enable Burn and create `budget.local.json` from `budget.example.json` in the installed plugin directory on the BB server. Set the host ID, dollar limit, monthly reset day and first tracking date. Run `bb plugin reload anthropic-budget` and refresh Provider Usage. The budget stays hidden until the configuration is valid.
+
+No Anthropic API key or separate service is required. Budget labels are in Russian. See the [setup guide](https://github.com/skywinder/bb-plugin-anthropic-budget#marketplace-installation) for the configuration fields.

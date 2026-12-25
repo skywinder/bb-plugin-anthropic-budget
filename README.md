@@ -6,6 +6,16 @@ The selected host controls where the resource appears. Spending is not filtered
 by host, key or subscription. Missing records, unpriced usage and activity
 outside BB can cause differences from Anthropic billing. No API key is required.
 
+## Marketplace installation
+
+1. Enable Burn and install Anthropic Budget from BB Community.
+2. On the BB server, run `bb plugin list --json`. Find the entry with
+   `id` equal to `anthropic-budget` and open its `rootDir`.
+3. Copy `budget.example.json` to `budget.local.json` there. Use the fields below.
+   Keep a private copy outside the installation directory. An update may replace it.
+4. Run `bb plugin reload anthropic-budget` and refresh Provider Usage.
+   The budget stays hidden if the file is missing or invalid.
+
 ## Local installation
 
 1. Enable Burn on the BB server. In this checkout run `npm ci`.
