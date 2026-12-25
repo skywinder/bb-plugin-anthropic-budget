@@ -53,7 +53,7 @@ export default function plugin(bb: BbPluginApi) {
       if (!budget) return { resources: [] };
       const hosts = await bb.sdk.hosts.list();
       return { resources: hosts.filter(host => host.id === budget.hostId).map(host => ({
-        id: resourceId, accountKey: null, providerId, label: "Anthropic API · локальная оценка",
+        id: resourceId, accountKey: null, providerId, label: "Anthropic API · local estimate",
         scope: { kind: "host" as const, hostId: host.id, hostName: host.name },
       })) };
     },
@@ -68,7 +68,7 @@ export default function plugin(bb: BbPluginApi) {
       if (inFlight?.key === key) return inFlight.read;
 
       const read = (async (): Promise<Observation> => {
-        const planLabel = "Оценка BB";
+        const planLabel = "BB estimate";
         try {
           const reports = await Promise.all(period.windows.map(async ({ range, end }) => {
             const result = await bb.sdk.plugins.callRpc({
@@ -86,7 +86,8 @@ export default function plugin(bb: BbPluginApi) {
             accountKey: null, observedAt,
             usage: { status: "ok", plan: null, accountEmail: null, planLabel, windows: [{
               id: "monthly-budget", kind: "custom",
-              label: tokens > 0 ? "Месячный бюджет · оценка BB" : "Месячный бюджет · пока нет учтённых токенов",
+              // The Provider Usage card truncates labels at 80px, about 14 characters.
+              label: tokens > 0 ? "Monthly budget" : "No usage yet",
               usedPercent: usedUsd / limitUsd * 100, resetsAt: period.nextReset, model: null,
               cost: { usedUsdCents: usedUsd * 100, limitUsdCents: limitUsd * 100 },
             }] },
@@ -96,7 +97,7 @@ export default function plugin(bb: BbPluginApi) {
         } catch {
           return { accountKey: null, observedAt: null, usage: {
             status: "error", plan: null, accountEmail: null, planLabel,
-            message: "Не удалось прочитать расход Claude Code из Burn. Обновите Provider Usage.",
+            message: "Could not read Claude Code spending from Burn. Refresh Provider Usage.",
           } };
         }
       })();

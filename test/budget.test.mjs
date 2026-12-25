@@ -60,12 +60,12 @@ test("only the configured host appears, and refresh preserves both budget labels
   assert.deepEqual(resources.map(item => item.scope.hostId), [example.hostId]);
   const first = await api.get(false);
   const window = first.usage.windows[0];
-  assert.equal(window.label, "Месячный бюджет · оценка BB");
+  assert.equal(window.label, "Monthly budget");
   assert.equal(window.usedPercent, 10);
   assert.deepEqual(window.cost, { usedUsdCents: 500, limitUsdCents: 5000 });
   assert.deepEqual(await api.get(false), first);
   const refreshed = await api.get(true);
-  assert.equal(refreshed.usage.windows[0].label, "Месячный бюджет · пока нет учтённых токенов");
+  assert.equal(refreshed.usage.windows[0].label, "No usage yet");
 });
 
 test("missing or invalid settings do not reveal values or advertise a resource", async t => {
