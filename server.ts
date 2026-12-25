@@ -1,0 +1,108 @@
+import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { z } from "zod";
+import { readConfig, type BudgetConfig } from "./config.ts";
+import { budgetPeriod } from "./period.ts";
+
+const providerId = "claude-code";
+const resourceId = "claude-code-local-budget";
+const list = "provider-usage.v1.listResources";
+const get = "provider-usage.v1.getResource";
+const common = { plan: z.null(), accountEmail: z.null(), planLabel: z.string() };
+const observation = z.object({
+  accountKey: z.null(),
+  observedAt: z.number().int().nullable(),
+  usage: z.discriminatedUnion("status", [
+    z.object({ ...common, status: z.literal("error"), message: z.string() }),
+    z.object({ ...common, status: z.literal("ok"), windows: z.array(z.object({
+      id: z.string(), kind: z.literal("custom"), label: z.string(),
+      usedPercent: z.number().nonnegative(), resetsAt: z.string(), model: z.null(),
+      cost: z.object({ usedUsdCents: z.number().nonnegative(), limitUsdCents: z.number().positive() }),
+    })) }),
+  ]),
+});
+const contract = defineRpcContract({
+  [list]: {
+    input: z.object({}),
+    output: z.object({ resources: z.array(z.object({
+      id: z.string(), accountKey: z.null(), providerId: z.string(), label: z.string(),
+      scope: z.object({ kind: z.literal("host"), hostId: z.string(), hostName: z.string() }),
+    })) }),
+  },
+  [get]: { input: z.object({ resourceId: z.string(), refresh: z.boolean() }), output: observation },
+});
+const spendOutput = z.object({
+  days: z.array(z.object({ day: z.string() })).min(1),
+  reading: z.number().nonnegative(),
+  harnesses: z.array(z.object({ providerId: z.string(), cost: z.number().nonnegative(), tokens: z.number().nonnegative() })),
+});
+
+type Observation = z.infer<typeof observation>;
+
+export default function plugin(bb: BbPluginApi) {
+  // Resolve lazily once BB has bound the SDK. Never expose parsing errors or file contents.
+  let config: Promise<BudgetConfig | null> | undefined;
+  const settings = () => config ??= readConfig(bb).catch(() => {
+    bb.log.warn("Check budget.local.json in the plugin directory and reload Anthropic Budget.");
+    return null;
+  });
+  let cache: { key: string; observedAt: number; value: Observation } | undefined;
+  let inFlight: { key: string; read: Promise<Observation> } | undefined;
+  bb.rpc.register(contract, {
+    async [list]() {
+      const budget = await settings();
+      if (!budget) return { resources: [] };
+      const hosts = await bb.sdk.hosts.list();
+      return { resources: hosts.filter(host => host.id === budget.hostId).map(host => ({
+        id: resourceId, accountKey: null, providerId, label: "Anthropic API · локальная оценка",
+        scope: { kind: "host" as const, hostId: host.id, hostName: host.name },
+      })) };
+    },
+    async [get](input) {
+      if (input.resourceId !== resourceId) throw new Error("Unknown budget resource");
+      const budget = await settings();
+      if (!budget) throw new Error("Check budget.local.json and reload Anthropic Budget");
+      const { limitUsd } = budget;
+      const period = budgetPeriod(new Date(), budget);
+      const key = JSON.stringify(period);
+      if (!input.refresh && cache?.key === key && Date.now() - cache.observedAt < 30_000) return cache.value;
+      if (inFlight?.key === key) return inFlight.read;
+
+      const read = (async (): Promise<Observation> => {
+        const planLabel = "Оценка BB";
+        try {
+          const reports = await Promise.all(period.windows.map(async ({ range, end }) => {
+            const result = await bb.sdk.plugins.callRpc({
+              pluginId: "burn", method: "spend", outputSchema: spendOutput,
+              input: { range, end, tz: "local", metric: "cost", projectId: null, listPrice: true },
+            });
+            if (result.days.at(-1)?.day !== end) throw new Error("Burn returned the wrong end date");
+            return result;
+          }));
+          const claude = reports.flatMap(report => report.harnesses.filter(row => row.providerId === providerId));
+          const usedUsd = claude.reduce((sum, row) => sum + row.cost, 0);
+          const tokens = claude.reduce((sum, row) => sum + row.tokens, 0);
+          const observedAt = Date.now();
+          const value: Observation = {
+            accountKey: null, observedAt,
+            usage: { status: "ok", plan: null, accountEmail: null, planLabel, windows: [{
+              id: "monthly-budget", kind: "custom",
+              label: tokens > 0 ? "Месячный бюджет · оценка BB" : "Месячный бюджет · пока нет учтённых токенов",
+              usedPercent: usedUsd / limitUsd * 100, resetsAt: period.nextReset, model: null,
+              cost: { usedUsdCents: usedUsd * 100, limitUsdCents: limitUsd * 100 },
+            }] },
+          };
+          if (reports.every(report => report.reading === 0)) cache = { key, observedAt, value };
+          return value;
+        } catch {
+          return { accountKey: null, observedAt: null, usage: {
+            status: "error", plan: null, accountEmail: null, planLabel,
+            message: "Не удалось прочитать расход Claude Code из Burn. Обновите Provider Usage.",
+          } };
+        }
+      })();
+      inFlight = { key, read };
+      try { return await read; }
+      finally { if (inFlight?.read === read) inFlight = undefined; }
+    },
+  }, { experimental_discoverable: true, experimental_description: "Local Claude Code budget estimate from Burn." });
+}

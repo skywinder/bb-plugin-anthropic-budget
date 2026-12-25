@@ -1,0 +1,37 @@
+{
+  "name": "bb-plugin-anthropic-budget",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "Anthropic Budget",
+    "description": "Estimated Claude Code spending from Burn in Provider Usage.",
+    "branding": {
+      "icon": "Gauge"
+    },
+    "server": "./server.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@types/node": "^22.20.8",
+    "typescript": "^5.7.0"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "files": [
+    "server.ts",
+    "config.ts",
+    "period.ts",
+    "budget.example.json",
+    "PLUGIN_OVERVIEW.md",
+    "tsconfig.json"
+  ]
+}

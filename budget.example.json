@@ -1,0 +1,6 @@
+{
+  "hostId": "host_example",
+  "limitUsd": 50,
+  "resetDay": 1,
+  "firstTrackedDay": "2025-01-01"
+}
