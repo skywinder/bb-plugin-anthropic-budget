@@ -6,6 +6,21 @@ The selected host controls where the resource appears. Spending is not filtered
 by host, key or subscription. Missing records, unpriced usage and activity
 outside BB can cause differences from Anthropic billing. No API key is required.
 
+## Unpriced models
+
+Burn counts tokens of a model missing from its built-in price table at $0. The
+label then reads "Unpriced usage", the amount is a lower bound, and the plugin
+log names the model (`bb plugin logs anthropic-budget`). Until Burn adds the
+model, set its rates in dollars per million tokens. The setting replaces the
+whole JSON value, so keep any existing entries:
+
+```bash
+bb plugin config burn set priceOverrides '{"claude-opus-5-6":{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":5}}'
+```
+
+Past usage is repriced too. Check rates against
+[Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing).
+
 ## Local installation
 
 1. Enable Burn on the BB server. In this checkout run `npm ci`.

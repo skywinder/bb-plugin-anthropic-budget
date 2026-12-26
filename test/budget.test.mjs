@@ -21,7 +21,7 @@ test("calendar windows stop at the tracking cutoff and roll over at local midnig
   ]);
 });
 
-async function setup(t, config) {
+async function setup(t, config, modelStats = []) {
   const rootDir = await mkdtemp(join(tmpdir(), "budget-test-"));
   t.after(() => rm(rootDir, { recursive: true, force: true }));
   if (config) await writeFile(join(rootDir, "budget.local.json"), JSON.stringify(config));
@@ -41,7 +41,7 @@ async function setup(t, config) {
           return { days: [{ day: input.end }], reading: 0, harnesses: [
             { providerId: "claude-code", tokens: reads === 1 ? 42 : 0, cost: reads === 1 ? 5 : 0 },
             { providerId: "other", tokens: 12, cost: 2 },
-          ] };
+          ], modelStats };
         },
       },
     },
@@ -66,6 +66,23 @@ test("only the configured host appears, and refresh preserves both budget labels
   assert.deepEqual(await api.get(false), first);
   const refreshed = await api.get(true);
   assert.equal(refreshed.usage.windows[0].label, "No usage yet");
+});
+
+test("Claude models Burn cannot price are flagged and logged once", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2025, 0, 1, 12) });
+  const api = await setup(t, example, [
+    { key: "claude-code/claude-new", tokens: 40, cost: 0 },
+    { key: "claude-code/claude-priced", tokens: 2, cost: 5 },
+    { key: "claude-code/<synthetic>", tokens: 0, cost: 0 },
+    { key: "other/free", tokens: 12, cost: 0 },
+  ]);
+  const { usage } = await api.get(true);
+  assert.equal(usage.windows[0].label, "Unpriced usage");
+  assert.equal(usage.windows[0].usedPercent, 10);
+  await api.get(true);
+  assert.equal(api.warnings.length, 1);
+  assert.match(api.warnings[0], /claude-new/);
+  assert.doesNotMatch(api.warnings[0], /claude-priced|synthetic|other/);
 });
 
 test("missing or invalid settings do not reveal values or advertise a resource", async t => {
