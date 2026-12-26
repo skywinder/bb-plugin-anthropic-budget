@@ -31,3 +31,21 @@ The cycle resets at midnight in the BB server's local time zone.
 Keep the ignored local file private. It is read at runtime and excluded from
 the npm package. For development run `npm run typecheck` and `npm test`
 with Node.js 22.13 or newer.
+
+## Unpriced models
+
+When Burn reports tokens with zero cost for a Claude Code model, the card
+shows "Unpriced usage" and the plugin logs the model name once per reload
+(`bb plugin logs anthropic-budget`). The estimate may be too low. Models
+grouped under Other in Burn may go undetected.
+
+Check the current rates before adding a price override in dollars per million
+tokens. The command replaces the whole setting. Preserve any existing entries
+when adapting this example.
+
+```bash
+bb plugin config burn set priceOverrides '{"claude-opus-5-6":{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":5}}'
+```
+
+Past usage is repriced too. Check rates against
+[Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing).

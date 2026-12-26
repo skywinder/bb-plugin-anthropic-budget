@@ -34,6 +34,7 @@ const spendOutput = z.object({
   days: z.array(z.object({ day: z.string() })).min(1),
   reading: z.number().nonnegative(),
   harnesses: z.array(z.object({ providerId: z.string(), cost: z.number().nonnegative(), tokens: z.number().nonnegative() })),
+  modelStats: z.array(z.object({ key: z.string(), cost: z.number().nonnegative(), tokens: z.number().nonnegative() })).default([]),
 });
 
 type Observation = z.infer<typeof observation>;
@@ -46,6 +47,7 @@ export default function plugin(bb: BbPluginApi) {
     return null;
   });
   let cache: { key: string; observedAt: number; value: Observation } | undefined;
+  const warnedModels = new Set<string>();
   let inFlight: { key: string; read: Promise<Observation> } | undefined;
   bb.rpc.register(contract, {
     async [list]() {
@@ -53,7 +55,7 @@ export default function plugin(bb: BbPluginApi) {
       if (!budget) return { resources: [] };
       const hosts = await bb.sdk.hosts.list();
       return { resources: hosts.filter(host => host.id === budget.hostId).map(host => ({
-        id: resourceId, accountKey: null, providerId, label: "Anthropic API · локальная оценка",
+        id: resourceId, accountKey: null, providerId, label: "Anthropic API · local estimate",
         scope: { kind: "host" as const, hostId: host.id, hostName: host.name },
       })) };
     },
@@ -68,12 +70,13 @@ export default function plugin(bb: BbPluginApi) {
       if (inFlight?.key === key) return inFlight.read;
 
       const read = (async (): Promise<Observation> => {
-        const planLabel = "Оценка BB";
+        const planLabel = "BB estimate";
         try {
           const reports = await Promise.all(period.windows.map(async ({ range, end }) => {
             const result = await bb.sdk.plugins.callRpc({
               pluginId: "burn", method: "spend", outputSchema: spendOutput,
-              input: { range, end, tz: "local", metric: "cost", projectId: null, listPrice: true },
+              // Rank models by tokens: Burn folds the lowest rows into Other, and unpriced models cost 0.
+              input: { range, end, tz: "local", metric: "tokens", projectId: null, listPrice: true },
             });
             if (result.days.at(-1)?.day !== end) throw new Error("Burn returned the wrong end date");
             return result;
@@ -81,12 +84,22 @@ export default function plugin(bb: BbPluginApi) {
           const claude = reports.flatMap(report => report.harnesses.filter(row => row.providerId === providerId));
           const usedUsd = claude.reduce((sum, row) => sum + row.cost, 0);
           const tokens = claude.reduce((sum, row) => sum + row.tokens, 0);
+          // Burn counts a model missing from its price table at $0, which understates the budget.
+          const unpriced = new Set(reports.flatMap(report => report.modelStats)
+            .filter(row => row.key.startsWith(`${providerId}/`) && row.tokens > 0 && row.cost === 0)
+            .map(row => row.key.slice(providerId.length + 1)));
+          const unreported = [...unpriced].filter(model => !warnedModels.has(model));
+          if (unreported.length > 0) {
+            unreported.forEach(model => warnedModels.add(model));
+            bb.log.warn(`Burn has no price for ${unreported.join(", ")}, so the budget is understated. Add rates to Burn's priceOverrides setting.`);
+          }
           const observedAt = Date.now();
           const value: Observation = {
             accountKey: null, observedAt,
             usage: { status: "ok", plan: null, accountEmail: null, planLabel, windows: [{
               id: "monthly-budget", kind: "custom",
-              label: tokens > 0 ? "Месячный бюджет · оценка BB" : "Месячный бюджет · пока нет учтённых токенов",
+              // The Provider Usage card truncates labels at 80px, about 14 characters.
+              label: unpriced.size > 0 ? "Unpriced usage" : tokens > 0 ? "Monthly budget" : "No usage yet",
               usedPercent: usedUsd / limitUsd * 100, resetsAt: period.nextReset, model: null,
               cost: { usedUsdCents: usedUsd * 100, limitUsdCents: limitUsd * 100 },
             }] },
@@ -96,7 +109,7 @@ export default function plugin(bb: BbPluginApi) {
         } catch {
           return { accountKey: null, observedAt: null, usage: {
             status: "error", plan: null, accountEmail: null, planLabel,
-            message: "Не удалось прочитать расход Claude Code из Burn. Обновите Provider Usage.",
+            message: "Could not read Claude Code spending from Burn. Refresh Provider Usage.",
           } };
         }
       })();
