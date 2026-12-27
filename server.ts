@@ -43,6 +43,11 @@ type Observation = z.infer<typeof observation>;
 const dollars = new Intl.NumberFormat("en-US", { useGrouping: false, maximumFractionDigits: 2 });
 function balanceLabel(limitUsdCents: number, usedUsdCents: number) {
   const left = Number(dollars.format(limitUsdCents / 100)) - Number(dollars.format(usedUsdCents / 100));
+  if (left === 0) {
+    const delta = limitUsdCents - usedUsdCents;
+    if (Math.abs(delta) <= Number.EPSILON * Math.max(limitUsdCents, usedUsdCents)) return "At limit";
+    return delta < 0 ? "<$0.01 over" : "<$0.01 left";
+  }
   return `≈$${Math.abs(left).toFixed(2)} ${left < 0 ? "over" : "left"}`;
 }
 

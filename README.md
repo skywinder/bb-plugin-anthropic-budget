@@ -54,7 +54,8 @@ rolling back to v0.1.0, which rejects unknown configuration fields.
 
 One matched reading only sets a starting point. Keep the multiplier fixed
 and record several more pairs of cumulative dollar amounts. Refresh both
-sources after billing has settled. Match the time zone, cutoff and accounts.
+sources after billing has settled. Match the time zone, cutoff, accounts
+and Claude Code activity. Exclude intervals with unrelated API charges.
 Skip incomplete or unpriced readings and start a new series after a reset
 or a price change. For the unadjusted amount, divide the plugin's reported
 spending by the current multiplier. Use the RPC value for full precision.
@@ -65,12 +66,15 @@ echo '{"resourceId":"claude-code-local-budget","refresh":true}' |
 ```
 
 Read `usage.windows[0].cost.usedUsdCents` and divide by 100 for dollars.
-For each non-overlapping interval with meaningful new spending, compare
-the increase in dashboard spend with the increase in unadjusted spend
-times the multiplier. Check whether this reduces the dollar error compared
-with leaving the multiplier at 1, including on later intervals with a
-different model mix. If the gap stays flat as usage grows, investigate
-missing records or outside activity before adjusting rates.
+Choose an acceptable dollar error before comparing results. For example,
+collect five non-overlapping intervals with at least $5 of new unadjusted
+spend each. For each interval, divide the increase in dashboard spend by
+the increase in unadjusted spend. Look at the spread of those ratios around
+your multiplier. Check that the adjusted amounts stay within your tolerance
+and reduce the total absolute dollar error versus a multiplier of 1.
+Test on later intervals with a different model mix before changing the
+multiplier again. If the gap stays flat as usage grows, investigate missing
+records or outside activity before adjusting rates.
 
 ## Unpriced models
 

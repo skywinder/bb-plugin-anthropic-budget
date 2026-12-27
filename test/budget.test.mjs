@@ -90,11 +90,20 @@ test("calibration scales only Claude spend across days, including new usage afte
 
 test("the balance uses the same half-cent rounding as the card without rounding spend", async t => {
   t.mock.timers.enable({ apis: ["Date"], now: new Date(2025, 0, 1, 12) });
-  const api = await setup(t, { ...example, costMultiplier: 0.5 }, { costs: [2.01, 100] });
+  const api = await setup(t, { ...example, costMultiplier: 0.5 }, { costs: [2.01] });
   const { usage } = await api.get(true);
   assert.equal(usage.planLabel, "≈$48.99 left");
   assert.equal(usage.windows[0].cost.usedUsdCents, 1.005 * 100);
-  assert.equal((await api.get(true)).usage.planLabel, "≈$0.00 left");
+});
+
+test("the balance distinguishes a sub-cent overage from reaching the limit", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2025, 0, 1, 12) });
+  const api = await setup(t, example, { costs: [49.996, 50, 50.004] });
+  assert.equal((await api.get(true)).usage.planLabel, "<$0.01 left");
+  assert.equal((await api.get(true)).usage.planLabel, "At limit");
+  const { usage } = await api.get(true);
+  assert.equal(usage.planLabel, "<$0.01 over");
+  assert.ok(usage.windows[0].usedPercent > 100);
 });
 
 test("a partial refresh hides the balance and invalidates the previous cached reading", async t => {
