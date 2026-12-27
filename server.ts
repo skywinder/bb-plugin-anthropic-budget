@@ -39,6 +39,13 @@ const spendOutput = z.object({
 
 type Observation = z.infer<typeof observation>;
 
+// Provider Usage formats each amount separately with Intl, including half-cent ties.
+const dollars = new Intl.NumberFormat("en-US", { useGrouping: false, maximumFractionDigits: 2 });
+function balanceLabel(limitUsdCents: number, usedUsdCents: number) {
+  const left = Number(dollars.format(limitUsdCents / 100)) - Number(dollars.format(usedUsdCents / 100));
+  return `≈$${Math.abs(left).toFixed(2)} ${left < 0 ? "over" : "left"}`;
+}
+
 export default function plugin(bb: BbPluginApi) {
   // Resolve lazily once BB has bound the SDK. Never expose parsing errors or file contents.
   let config: Promise<BudgetConfig | null> | undefined;
@@ -63,14 +70,13 @@ export default function plugin(bb: BbPluginApi) {
       if (input.resourceId !== resourceId) throw new Error("Unknown budget resource");
       const budget = await settings();
       if (!budget) throw new Error("Check budget.local.json and reload Anthropic Budget");
-      const { limitUsd } = budget;
+      const { limitUsd, costMultiplier } = budget;
       const period = budgetPeriod(new Date(), budget);
       const key = JSON.stringify(period);
       if (!input.refresh && cache?.key === key && Date.now() - cache.observedAt < 30_000) return cache.value;
       if (inFlight?.key === key) return inFlight.read;
 
       const read = (async (): Promise<Observation> => {
-        const planLabel = "BB estimate";
         try {
           const reports = await Promise.all(period.windows.map(async ({ range, end }) => {
             const result = await bb.sdk.plugins.callRpc({
@@ -82,7 +88,13 @@ export default function plugin(bb: BbPluginApi) {
             return result;
           }));
           const claude = reports.flatMap(report => report.harnesses.filter(row => row.providerId === providerId));
-          const usedUsd = claude.reduce((sum, row) => sum + row.cost, 0);
+          const burnUsd = claude.reduce((sum, row) => sum + row.cost, 0);
+          const usedUsd = burnUsd * costMultiplier;
+          const usedPercent = usedUsd / limitUsd * 100;
+          const cost = { usedUsdCents: usedUsd * 100, limitUsdCents: limitUsd * 100 };
+          if (![usedPercent, cost.usedUsdCents, cost.limitUsdCents].every(Number.isFinite)) {
+            throw new Error("Budget calculation out of range");
+          }
           const tokens = claude.reduce((sum, row) => sum + row.tokens, 0);
           // Burn counts a model missing from its price table at $0, which understates the budget.
           const unpriced = new Set(reports.flatMap(report => report.modelStats)
@@ -94,21 +106,23 @@ export default function plugin(bb: BbPluginApi) {
             bb.log.warn(`Burn has no price for ${unreported.join(", ")}, so the budget is understated. Add rates to Burn's priceOverrides setting.`);
           }
           const observedAt = Date.now();
+          const reading = reports.some(report => report.reading > 0);
+          const planLabel = reading ? "Updating…" : unpriced.size > 0 || tokens === 0 || burnUsd === 0
+            ? "BB estimate" : balanceLabel(cost.limitUsdCents, cost.usedUsdCents);
           const value: Observation = {
             accountKey: null, observedAt,
             usage: { status: "ok", plan: null, accountEmail: null, planLabel, windows: [{
               id: "monthly-budget", kind: "custom",
               // The Provider Usage card truncates labels at 80px, about 14 characters.
               label: unpriced.size > 0 ? "Unpriced usage" : tokens > 0 ? "Monthly budget" : "No usage yet",
-              usedPercent: usedUsd / limitUsd * 100, resetsAt: period.nextReset, model: null,
-              cost: { usedUsdCents: usedUsd * 100, limitUsdCents: limitUsd * 100 },
+              usedPercent, resetsAt: period.nextReset, model: null, cost,
             }] },
           };
-          if (reports.every(report => report.reading === 0)) cache = { key, observedAt, value };
+          cache = reading ? undefined : { key, observedAt, value };
           return value;
         } catch {
           return { accountKey: null, observedAt: null, usage: {
-            status: "error", plan: null, accountEmail: null, planLabel,
+            status: "error", plan: null, accountEmail: null, planLabel: "BB estimate",
             message: "Could not read Claude Code spending from Burn. Refresh Provider Usage.",
           } };
         }

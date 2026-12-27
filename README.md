@@ -32,6 +32,46 @@ Keep the ignored local file private. It is read at runtime and excluded from
 the npm package. For development run `npm run typecheck` and `npm test`
 with Node.js 22.13 or newer.
 
+## Calibrating the estimate
+
+For priced Claude Code usage the card shows the estimated amount left or
+over budget. Expand the row to see spending and the limit in dollars.
+The compact percentage rounds to a whole number. If the card says
+**Updating…**, refresh again once Burn finishes reading usage.
+
+If the estimate consistently differs from your billing dashboard, set
+`costMultiplier` in `budget.local.json`. Divide the dashboard spend by Burn's
+unadjusted Claude Code spend for the same period and accounts. For example,
+if the dashboard shows $42 spent and Burn reports $40, add
+`"costMultiplier": 1.05` and run `bb plugin reload anthropic-budget`.
+
+The multiplier defaults to 1 and must be positive. It scales past and new
+spending in each cycle. The limit and Burn's own prices stay unchanged.
+Remove the field to restore the unadjusted estimate. Remove it before
+rolling back to v0.1.0, which rejects unknown configuration fields.
+
+### Checking a multiplier
+
+One matched reading only sets a starting point. Keep the multiplier fixed
+and record several more pairs of cumulative dollar amounts. Refresh both
+sources after billing has settled. Match the time zone, cutoff and accounts.
+Skip incomplete or unpriced readings and start a new series after a reset
+or a price change. For the unadjusted amount, divide the plugin's reported
+spending by the current multiplier. Use the RPC value for full precision.
+
+```bash
+echo '{"resourceId":"claude-code-local-budget","refresh":true}' |
+  bb plugin rpc call anthropic-budget provider-usage.v1.getResource --input-file /dev/stdin --json
+```
+
+Read `usage.windows[0].cost.usedUsdCents` and divide by 100 for dollars.
+For each non-overlapping interval with meaningful new spending, compare
+the increase in dashboard spend with the increase in unadjusted spend
+times the multiplier. Check whether this reduces the dollar error compared
+with leaving the multiplier at 1, including on later intervals with a
+different model mix. If the gap stays flat as usage grows, investigate
+missing records or outside activity before adjusting rates.
+
 ## Unpriced models
 
 When Burn reports tokens with zero cost for a Claude Code model, the card

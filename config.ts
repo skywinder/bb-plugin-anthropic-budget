@@ -6,6 +6,7 @@ import { z } from "zod";
 const schema = z.strictObject({
   hostId: z.string().trim().min(1),
   limitUsd: z.number().positive(),
+  costMultiplier: z.number().positive().default(1),
   resetDay: z.int().min(1).max(28),
   firstTrackedDay: z.iso.date(),
 });

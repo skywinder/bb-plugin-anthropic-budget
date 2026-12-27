@@ -6,6 +6,8 @@ Anthropic Budget reads Burn's list-price estimates for Claude Code across all BB
 
 When Burn reports tokens at zero cost for a Claude Code model, the card shows **Unpriced usage**. Check the plugin log for the model name and add missing rates in Burn. Models grouped under Other may go undetected.
 
+For priced usage, the card shows the estimated amount left or over budget. You can set a positive `costMultiplier` in your local file to calibrate this estimate against your billing dashboard. It defaults to 1 and leaves Burn's prices unchanged.
+
 ## Setup
 
 Enable Burn and create `budget.local.json` from `budget.example.json` in the installed plugin directory on the BB server. Set the host ID, dollar limit, monthly reset day and first tracking date. Run `bb plugin reload anthropic-budget` and refresh Provider Usage. The budget stays hidden until the configuration is valid.
