@@ -28,7 +28,7 @@ async function setup(t, config, { modelStats = [], costs = [5], reading = [] } =
   let handlers;
   const warnings = [];
   let reads = 0;
-  plugin({
+  const bb = {
     pluginId: "test",
     log: { warn: message => warnings.push(message) },
     rpc: { register: (_, methods) => { handlers = methods; } },
@@ -46,9 +46,14 @@ async function setup(t, config, { modelStats = [], costs = [5], reading = [] } =
         },
       },
     },
-  });
+  };
+  plugin(bb);
   return {
     warnings,
+    async reload(nextConfig) {
+      await writeFile(join(rootDir, "budget.local.json"), JSON.stringify(nextConfig));
+      plugin(bb);
+    },
     list: () => handlers["provider-usage.v1.listResources"](),
     get: refresh => handlers["provider-usage.v1.getResource"]({ resourceId: "claude-code-local-budget", refresh }),
   };
@@ -56,7 +61,9 @@ async function setup(t, config, { modelStats = [], costs = [5], reading = [] } =
 
 test("only the configured host appears, and refresh preserves both budget labels", async t => {
   t.mock.timers.enable({ apis: ["Date"], now: new Date(2025, 0, 1, 12) });
-  const api = await setup(t, example);
+  const { costMultiplier, ...legacy } = example;
+  assert.equal(costMultiplier, 1);
+  const api = await setup(t, legacy);
   const { resources } = await api.list();
   assert.deepEqual(resources.map(item => item.scope.hostId), [example.hostId]);
   const first = await api.get(false);
@@ -69,6 +76,20 @@ test("only the configured host appears, and refresh preserves both budget labels
   const refreshed = await api.get(true);
   assert.equal(refreshed.usage.windows[0].label, "No usage yet");
   assert.equal(refreshed.usage.planLabel, "BB estimate");
+});
+
+test("reloading a five-decimal multiplier replaces the prior calibration on the same spend", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2025, 0, 1, 12) });
+  const api = await setup(t, { ...example, costMultiplier: 1.05 }, { costs: [40, 40] });
+  const before = (await api.get(false)).usage.windows[0];
+  assert.equal(before.cost.usedUsdCents, 4200);
+
+  await api.reload({ ...example, costMultiplier: 1.06175 });
+  const { usage } = await api.get(false);
+  assert.equal(usage.planLabel, "≈$7.53 left");
+  assert.deepEqual(usage.windows[0].cost, { usedUsdCents: 4247, limitUsdCents: 5000 });
+  assert.equal(usage.windows[0].usedPercent, 84.94);
+  assert.equal(usage.windows[0].resetsAt, before.resetsAt);
 });
 
 test("calibration scales only Claude spend across days, including new usage after refresh", async t => {

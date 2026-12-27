@@ -42,13 +42,29 @@ The compact percentage rounds to a whole number. If the card says
 If the estimate consistently differs from your billing dashboard, set
 `costMultiplier` in `budget.local.json`. Divide the dashboard spend by Burn's
 unadjusted Claude Code spend for the same period and accounts. For example,
-if the dashboard shows $42 spent and Burn reports $40, add
+if the dashboard shows $42 spent and Burn reports $40, set
 `"costMultiplier": 1.05` and run `bb plugin reload anthropic-budget`.
 
 The multiplier defaults to 1 and must be positive. It scales past and new
 spending in each cycle. The limit and Burn's own prices stay unchanged.
 Remove the field to restore the unadjusted estimate. Remove it before
 rolling back to v0.1.0, which rejects unknown configuration fields.
+
+### Replacing a multiplier
+
+Use a settled reading from both sources for the same activity. If the
+dashboard reports a remaining balance, subtract it from the matching
+budget limit to get the target spend. With positive spending on both
+sides, use the adjusted plugin spend from the RPC below in this formula.
+
+`new multiplier = current multiplier × target spend / adjusted plugin spend`
+
+For example, a $50 budget with $7.53 left means $42.47 spent. If the plugin
+reports $42 with a multiplier of 1.05, replace the existing value with
+`1.06175` (1.05 × 42.47 / 42). Use a JSON number with a decimal point.
+Reload the plugin, refresh Provider Usage and check the dollar balance
+before more requests arrive. Start a fresh comparison series whenever
+you change the multiplier.
 
 ### Checking a multiplier
 
