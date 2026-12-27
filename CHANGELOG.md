@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+- The [calibration guide](https://github.com/skywinder/bb-plugin-anthropic-budget/tree/v0.2.1#replacing-a-multiplier) now shows how to replace an existing multiplier using the dashboard balance and the adjusted plugin spend.
+- The example configuration includes `costMultiplier` set to 1. A new regression test checks that reloading a five-decimal value replaces the previous adjustment and preserves the budget limit and reset date.
+
+The calculation and default multiplier are unchanged. Existing settings need no migration. Back up `budget.local.json` before updating and restore it if needed. After a local change, run `bb plugin reload anthropic-budget` and refresh Provider Usage.
+
+[Compare v0.2.0 and v0.2.1](https://github.com/skywinder/bb-plugin-anthropic-budget/compare/v0.2.0...v0.2.1)
+
 ## 0.2.0
 
 - See the estimated dollars left or over budget alongside the rounded percentage. The balance stays hidden while Burn is reading usage, when there is no activity or when the plugin detects unpriced usage.
