@@ -6,9 +6,22 @@ The selected host controls where the resource appears. Spending is not filtered
 by host, key or subscription. Missing records, unpriced usage and activity
 outside BB can cause differences from Anthropic billing. No API key is required.
 
+## Screenshots
+
+Open **Provider usage** in the sidebar and expand **Monthly budget** under
+**Claude Code** to see spending, the limit and the next reset. This example
+shows 85% used and about $7.53 left.
+
+<img src="screenshots/sidebar.png" width="434" alt="Expanded sidebar card showing $42.47 spent, $7.53 left and a Friday midnight reset">
+
+Open **Settings → Installed plugins → Provider usage** for a larger view.
+In this example, estimated spending exceeds the monthly limit by $2.75.
+
+<img src="screenshots/settings.png" width="638" alt="Provider usage settings showing $52.75 spent against a $50 budget, about $2.75 over">
+
 ## Marketplace installation
 
-1. Enable Burn and install Anthropic Budget from BB Community.
+1. Enable Burn and install [Anthropic Budget](https://getbb.app/marketplace/anthropic-budget) from BB Community.
 2. On the BB server, run `bb plugin list --json`. Find the entry with
    `id` equal to `anthropic-budget` and open its `rootDir`.
 3. Copy `budget.example.json` to `budget.local.json` there. Use the fields below.

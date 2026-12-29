@@ -1,5 +1,7 @@
 See how much of your monthly budget you've used and when the next cycle starts. The cycle resets at midnight in the BB server's local time zone. You can set a tracking start date to exclude earlier activity.
 
+Open **Provider usage** in the sidebar and expand **Monthly budget** under **Claude Code** to see the dollar amounts and reset time. You can also open **Settings → Installed plugins → Provider usage**. The screenshots show example spending before and after reaching a $50 limit.
+
 ## What counts
 
 Anthropic Budget reads Burn's list-price estimates for Claude Code across all BB projects. The host you choose determines where BB shows the estimate. The estimate combines usage across hosts, keys and subscriptions. Missing records, unpriced usage and activity outside BB can make the estimate differ from your bill. The budget is for tracking only. It does not stop requests.

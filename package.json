@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-anthropic-budget",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "module",
   "engines": {
     "bb": ">=0.52",
@@ -32,6 +32,7 @@
     "period.ts",
     "budget.example.json",
     "PLUGIN_OVERVIEW.md",
+    "screenshots/*.png",
     "tsconfig.json"
   ],
   "keywords": [
@@ -42,6 +43,10 @@
     "provider-usage"
   ],
   "bbMarketplace": {
-    "category": "token-usage-and-limits"
+    "category": "token-usage-and-limits",
+    "screenshots": [
+      "./screenshots/sidebar.png",
+      "./screenshots/settings.png"
+    ]
   }
 }

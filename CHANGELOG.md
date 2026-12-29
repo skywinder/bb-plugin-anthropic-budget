@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+
+- The README and BB Community listing now show the expanded sidebar card and an over-budget example in Provider usage settings. Both screenshots use sample data.
+
+The plugin code and configuration are unchanged.
+
+[Compare v0.2.1 and v0.2.2](https://github.com/skywinder/bb-plugin-anthropic-budget/compare/v0.2.1...v0.2.2)
+
 ## 0.2.1
 
 - The [calibration guide](https://github.com/skywinder/bb-plugin-anthropic-budget/tree/v0.2.1#replacing-a-multiplier) now shows how to replace an existing multiplier using the dashboard balance and the adjusted plugin spend.
