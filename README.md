@@ -49,8 +49,39 @@ with Node.js 22.13 or newer.
 
 For priced Claude Code usage the card shows the estimated amount left or
 over budget. Expand the row to see spending and the limit in dollars.
-The compact percentage rounds to a whole number. If the card says
-**Updating…**, refresh again once Burn finishes reading usage.
+The compact percentage rounds to a whole number.
+
+Burn can still be reading threads for any provider when it returns Claude
+Code spending. The plugin retries each incomplete date range once when time permits. If reads
+are still pending, **Partial data** marks the available estimate. Refresh
+Provider Usage and wait for **Monthly budget** before calibrating. A partial
+report without any Claude Code figures gives a refresh error to avoid
+showing a false zero.
+
+### Enter your remaining balance
+
+1. Open **Settings → Installed plugins → Anthropic Budget → Calibrate spending**.
+2. Enter the remaining USD balance for the same budget, accounts and time
+   period. Use `7.53` for $7.53 left, `0` at the limit, or `-2.75` for a
+   $2.75 overage. Decimal commas also work.
+3. Select **Calculate**. Check the budget limit, Burn estimate, adjusted
+   spending and proposed multiplier. Cancel or edit the input to start over.
+4. Select **Save multiplier** within two minutes and before the cycle resets.
+   Refresh Provider Usage. No plugin reload is needed.
+
+<img src="screenshots/calibration.jpg" width="720" alt="Preview of a $50 budget with $2.75 over, $40 of Burn spending and a proposed multiplier of 1.31875">
+
+The plugin divides the target spending (budget limit minus remaining
+balance) by fresh, unadjusted Claude Code spending. Repeating the same
+calculation with unchanged usage gives the same multiplier. Calibration
+requires complete, priced usage and positive spending on both sides.
+
+Saving changes only `costMultiplier` in the BB server's private
+`budget.local.json`. The entered balance is used once. The file must be
+a regular file in a writable plugin directory. If you use a symlink or
+manage the file elsewhere, apply the previewed multiplier manually.
+
+### Manual configuration
 
 If the estimate consistently differs from your billing dashboard, set
 `costMultiplier` in `budget.local.json`. Divide the dashboard spend by Burn's

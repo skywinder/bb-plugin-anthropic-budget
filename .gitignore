@@ -1,5 +1,6 @@
 dist/
 node_modules/
 budget.local.json
+budget.local.json.*.tmp
 .env
 .env.*
