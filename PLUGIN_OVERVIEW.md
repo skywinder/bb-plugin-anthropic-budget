@@ -8,7 +8,7 @@ Anthropic Budget reads Burn's list-price estimates for Claude Code across all BB
 
 When Burn reports tokens at zero cost for a Claude Code model, the card shows **Unpriced usage**. Check the plugin log for the model name and add missing rates in Burn. Models grouped under Other may go undetected.
 
-For priced usage, the card shows the estimated amount left or over budget. **Partial data** means Burn was still reading threads after an automatic retry. Wait for **Monthly budget** before calibrating.
+For priced usage, the card shows the estimated amount left or over budget. **Partial data** means Burn was still reading threads when the estimate was returned. Wait for **Monthly budget** before calibrating.
 
 ## Calibrate spending
 

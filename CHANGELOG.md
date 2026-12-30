@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- Open **Settings → Installed plugins → Anthropic Budget** and enter your remaining USD balance. Use a negative value for an overage. **Calculate** previews the adjustment from Burn's unscaled spending. **Save multiplier** updates the local file and takes effect without a plugin reload.
+- Prevent incomplete readings from changing the multiplier. Calibration requires positive, priced spending. A preview expires after two minutes or at the next budget reset, whichever comes first.
+- Fix the **Updating…** label getting stuck when Burn is reading other threads. The plugin retries pending reports once when time permits. If reads are still pending, the card shows the available estimate with a **Partial data** label.
+
+Existing settings work unchanged. Back up `budget.local.json` before upgrading and restore it if the installation replaces it. Refresh Provider usage after saving a multiplier.
+
+[Compare v0.2.2 and v0.3.0](https://github.com/skywinder/bb-plugin-anthropic-budget/compare/v0.2.2...v0.3.0)
+
 ## 0.2.2
 
 - The README and BB Community listing now show the expanded sidebar card and an over-budget example in Provider usage settings. Both screenshots use sample data.

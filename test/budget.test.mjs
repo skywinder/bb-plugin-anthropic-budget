@@ -271,6 +271,8 @@ test("calibration rejects invalid targets and incomplete, missing or unpriced sp
   const api = await setup(t, example);
   for (const input of ["50", "51.23", "abc", ""]) assert.equal((await api.preview(input)).ok, false);
   assert.equal(api.reads.length, 0);
+  const cents = await setup(t, { ...example, limitUsd: 0.07 });
+  assert.equal((await cents.preview("0.07")).ok, false);
   for (const fixture of [
     { costs: [0] },
     { costs: [10, 12], reading: [1, 1] },

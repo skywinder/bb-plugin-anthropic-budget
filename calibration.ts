@@ -49,8 +49,8 @@ export function registerCalibration(
       if (remaining === null) return fail("Enter a USD balance with up to two decimal places.");
       const budget = await settings();
       if (!budget) return fail("Check budget.local.json and reload Anthropic Budget.");
-      const targetUsd = (budget.limitUsd * 100 - Math.round(remaining * 100)) / 100;
-      if (targetUsd <= 0) return fail("The remaining balance must be below your budget limit.");
+      if (remaining >= budget.limitUsd) return fail("The remaining balance must be below your budget limit.");
+      const targetUsd = budget.limitUsd - remaining;
       const period = budgetPeriod(new Date(), budget);
       try {
         const { reading, unpriced, burnUsd, tokens } = await spend(period, ctx.experimental_signal);
